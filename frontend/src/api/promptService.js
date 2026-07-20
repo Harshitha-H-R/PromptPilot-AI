@@ -1,8 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8002",
-  timeout: 120000,
+    baseURL: "https://promptpilot-ai-kux6.onrender.com",
 });
 
 export const generatePrompt = async (
