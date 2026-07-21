@@ -87,7 +87,7 @@ def generate_optimized_prompt(
 ) -> str:
 
     prompt = f"""
-{system_prompt}
+{SYSTEM_PROMPT}
 
 ==========================================================
 USER REQUEST
