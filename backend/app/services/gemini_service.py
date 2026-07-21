@@ -1,4 +1,5 @@
 import os
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -6,9 +7,9 @@ from google import genai
 
 from app.models import OptimizationLevel, PromptCategory
 
-# ----------------------------------------------------
+# ==========================================================
 # Load Environment Variables
-# ----------------------------------------------------
+# ==========================================================
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 ENV_PATH = BACKEND_ROOT / ".env"
@@ -20,17 +21,17 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 if not GEMINI_API_KEY:
     raise RuntimeError("GEMINI_API_KEY not found in backend/.env")
 
-# ----------------------------------------------------
+# ==========================================================
 # Gemini Client
-# ----------------------------------------------------
+# ==========================================================
 
 client = genai.Client(api_key=GEMINI_API_KEY)
 
-MODEL_NAME = "gemini-3.5-flash" 
+MODEL_NAME = "gemini-3.5-flash"
 
-# ----------------------------------------------------
+# ==========================================================
 # Load System Prompt
-# ----------------------------------------------------
+# ==========================================================
 
 PROMPT_PATH = BACKEND_ROOT / "prompts" / "system_prompt.txt"
 
@@ -45,12 +46,12 @@ You are PromptPilot AI.
 Your ONLY job is to convert user requests into optimized prompts.
 
 Never answer the user's question directly.
-Always return only an optimized prompt.
+Always return ONLY an optimized prompt.
 """
 
-# ----------------------------------------------------
+# ==========================================================
 # Optimization Levels
-# ----------------------------------------------------
+# ==========================================================
 
 OPTIMIZATION = {
     OptimizationLevel.BASIC:
@@ -63,22 +64,36 @@ OPTIMIZATION = {
         "Generate an expert-level prompt with role, objective, requirements, constraints, reasoning guidance and output format."
 }
 
-# ----------------------------------------------------
+# ==========================================================
 # Categories
-# ----------------------------------------------------
+# ==========================================================
 
 CATEGORY = {
-    PromptCategory.GENERAL: "General purpose.",
-    PromptCategory.CODING: "Programming and software development.",
-    PromptCategory.MARKETING: "Marketing.",
-    PromptCategory.ACADEMIC: "Academic.",
-    PromptCategory.RESEARCH: "Research.",
-    PromptCategory.CREATIVE_WRITING: "Creative writing.",
-    PromptCategory.BUSINESS: "Business."
+    PromptCategory.GENERAL:
+        "General purpose.",
+
+    PromptCategory.CODING:
+        "Programming and software development.",
+
+    PromptCategory.MARKETING:
+        "Marketing and branding.",
+
+    PromptCategory.ACADEMIC:
+        "Academic learning and education.",
+
+    PromptCategory.RESEARCH:
+        "Scientific and technical research.",
+
+    PromptCategory.CREATIVE_WRITING:
+        "Creative writing and storytelling.",
+
+    PromptCategory.BUSINESS:
+        "Business, startups and entrepreneurship."
 }
-# ----------------------------------------------------
-# Generate Optimized Prompt
-# ----------------------------------------------------
+
+# ==========================================================
+# Generate Prompt
+# ==========================================================
 
 def generate_optimized_prompt(
     user_input: str,
@@ -90,20 +105,34 @@ def generate_optimized_prompt(
 {SYSTEM_PROMPT}
 
 ==========================================================
+PROMPT OPTIMIZATION SETTINGS
+==========================================================
+
+Optimization Level:
+{OPTIMIZATION[optimization_level]}
+
+Category:
+{CATEGORY[category]}
+
+==========================================================
 USER REQUEST
 ==========================================================
 
 {user_input}
 
 ==========================================================
-MANDATORY INSTRUCTIONS
+TASK
 ==========================================================
 
-Analyze the user's request.
+Transform the user's request into a professional AI prompt.
 
-Then generate the optimized prompt.
+DO NOT answer the user's request.
 
-STRICTLY follow this hierarchy.
+Generate ONLY a prompt that another AI can execute.
+
+==========================================================
+OUTPUT FORMAT
+==========================================================
 
 # 🎭 ROLE
 
@@ -141,19 +170,19 @@ STRICTLY follow this hierarchy.
 
 ### Content Requirements
 
-- ...
+-
 
 ### Technical Requirements
 
-- ...
+-
 
 ### Quality Requirements
 
-- ...
+-
 
 ### Ethical Requirements
 
-- ...
+-
 
 --------------------------------------------------
 
@@ -185,34 +214,41 @@ STRICTLY follow this hierarchy.
 
 IMPORTANT RULES
 
-1. Every heading MUST appear.
-
-2. Every subheading MUST appear.
-
-3. Never skip any subsection.
-
-4. Never merge two subsections.
-
-5. Never write paragraphs where bullet points are expected.
-
-6. Every subsection must contain meaningful content.
-
-7. Return Markdown ONLY.
-
-8. Do NOT answer the user's request.
-
-9. Generate ONLY the optimized prompt.
+1. Never answer the user's request.
+2. Return ONLY the optimized prompt.
+3. Use Markdown.
+4. Fill every section.
+5. Do not skip headings.
+6. Produce professional-quality prompt engineering output.
 """
-    try:
-        response = client.models.generate_content(
-            model=MODEL_NAME,
-            contents=prompt,
-        )
 
-        if not response.text:
+    last_error = None
+
+    for attempt in range(3):
+
+        try:
+
+            response = client.models.generate_content(
+                model=MODEL_NAME,
+                contents=prompt,
+            )
+
+            if hasattr(response, "text") and response.text:
+                return response.text.strip()
+
             raise RuntimeError("Gemini returned an empty response.")
 
-        return response.text.strip()
+        except Exception as e:
 
-    except Exception as e:
-        raise RuntimeError(f"Gemini Error: {str(e)}")
+            last_error = str(e)
+
+            if "503" in last_error or "UNAVAILABLE" in last_error.upper():
+                print(f"Gemini busy. Retrying ({attempt + 1}/3)...")
+                time.sleep(3)
+                continue
+
+            raise RuntimeError(f"Gemini Error: {last_error}")
+
+    raise RuntimeError(
+        "Gemini servers are currently busy. Please try again in a few minutes."
+    )
