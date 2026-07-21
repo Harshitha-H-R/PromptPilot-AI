@@ -8,8 +8,6 @@ app = FastAPI(
     description="FastAPI backend for PromptPilot AI",
     version="1.0.0",
 )
-
-# CORS Configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -19,14 +17,14 @@ app.add_middleware(
         "http://127.0.0.1:5173",
         "http://127.0.0.1:5174",
         "http://127.0.0.1:5175",
-        "https://prompt-pilot-ai-delta.vercel.app",
-        "https://prompt-pilot-pfb2k1j8u-harshitha-h-rs-projects.vercel.app",
+
+        # Current deployed frontend
+        "https://prompt-pilot-ai-uwi9.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 # Register Routes
 app.include_router(generate_router)
 
