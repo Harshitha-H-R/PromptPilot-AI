@@ -229,20 +229,6 @@ Optimized Prompt
         ↓
 
 Frontend Display
-```
-
----
-
-# Screenshots
-
-Add screenshots of:
-
-- Home Page
-- Prompt Generation
-- Swagger API
-- Mobile View
-
----
 
 # Future Improvements
 
